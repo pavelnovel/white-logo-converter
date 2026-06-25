@@ -1,6 +1,6 @@
 const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
-const { exec } = require('child_process');
+const { exec, execFile } = require('child_process');
 const fs = require('fs');
 const { prepareInputForMagick, getImageDimensions } = require('./image-prep');
 
@@ -230,6 +230,70 @@ ipcMain.handle('convert-images', async (event, filePaths, settings = {}) => {
   }
 
   return results;
+});
+
+// Run the headshot pipeline in a child Node process. Isolating it keeps @imgly's
+// bundled libvips out of the main process, which may already have loaded the
+// project's own sharp/libvips for logo conversion.
+function runHeadshotWorker(jobPath) {
+  return new Promise((resolve, reject) => {
+    execFile(
+      process.execPath,
+      [path.join(__dirname, 'headshot-worker.js'), jobPath],
+      {
+        env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+        maxBuffer: 64 * 1024 * 1024,
+      },
+      (error, stdout, stderr) => {
+        if (error) {
+          reject(new Error(stderr.trim() || error.message));
+          return;
+        }
+        try {
+          resolve(JSON.parse(stdout));
+        } catch (parseError) {
+          reject(new Error(`Could not parse headshot results: ${parseError.message}`));
+        }
+      }
+    );
+  });
+}
+
+// Handle headshot normalization
+ipcMain.handle('headshot-images', async (event, filePaths, settings = {}) => {
+  const outputDir = getOutputDir();
+  const tempDir = getTempDir();
+
+  if (!fs.existsSync(outputDir)) fs.mkdirSync(outputDir, { recursive: true });
+  if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
+
+  const job = {
+    filePaths,
+    outputDir,
+    tempDir,
+    swiftSrc: path.join(__dirname, 'detect-faces.swift'),
+    detectorBin: path.join(tempDir, 'detect-faces'),
+    size: settings.size || 800,
+    faceRatio: settings.faceRatio || 0.6,
+    verticalAnchor: 0.46,
+  };
+
+  const jobPath = path.join(tempDir, 'headshot-job.json');
+  fs.writeFileSync(jobPath, JSON.stringify(job));
+
+  try {
+    const results = await runHeadshotWorker(jobPath);
+    // Attach base64 previews for successful outputs (matches convert-images shape).
+    for (const result of results) {
+      if (result.success && fs.existsSync(result.output)) {
+        const buffer = fs.readFileSync(result.output);
+        result.preview = `data:image/png;base64,${buffer.toString('base64')}`;
+      }
+    }
+    return results;
+  } finally {
+    if (fs.existsSync(jobPath)) fs.unlinkSync(jobPath);
+  }
 });
 
 // Handle native file drag from preview

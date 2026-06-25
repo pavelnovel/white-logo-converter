@@ -33,6 +33,37 @@ header p {
   opacity: 0.9;
 }
 
+.mode-toggle {
+  display: flex;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  padding: 6px;
+  margin-bottom: 20px;
+}
+
+.mode-button {
+  flex: 1;
+  padding: 12px 16px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: white;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.mode-button:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.mode-button.active {
+  background: white;
+  color: #667eea;
+}
+
 .settings-panel {
   background: white;
   border-radius: 12px;

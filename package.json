@@ -6,6 +6,7 @@
   "scripts": {
     "start": "electron .",
     "convert": "node convert-cli.js",
+    "headshots": "node headshot-cli.js",
     "test": "jest",
     "test:smoke": "jest tests/smoke",
     "test:integration": "jest tests/integration",
@@ -35,6 +36,9 @@
     "files": [
       "main.js",
       "image-prep.js",
+      "headshot.js",
+      "headshot-worker.js",
+      "detect-faces.swift",
       "preload.js",
       "renderer.js",
       "index.html",
@@ -48,6 +52,7 @@
     }
   },
   "dependencies": {
+    "@imgly/background-removal-node": "^1.4.5",
     "sharp": "^0.34.5"
   }
 }
