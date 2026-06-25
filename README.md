@@ -65,14 +65,20 @@ npm install
 npm start
 ```
 
-2. Adjust settings if needed:
+2. Choose a mode with the **Logo / Headshot** toggle at the top of the window.
+
+3. **Logo mode** — adjust settings if needed:
    - **Fuzz Percentage** (3-15%, default 8%): How much near-white to remove. Higher = more aggressive white removal
    - **Edge Threshold** (70-90%, default 80%): Edge crispness. Higher = sharper edges (may clip anti-aliasing)
    - **Preserve Colors** (checkbox): Only convert black/dark areas to white, keep colored parts (e.g., teal, green)
 
-3. Drag and drop image files (PNG, JPG, WebP, AVIF) into the application window, or click to select files
+   **Headshot mode** (macOS only) — adjust settings if needed:
+   - **Output Size** (default 800px): Width & height of the square output
+   - **Face Size** (default 60%): How much of the frame the face fills. Higher = tighter crop
 
-4. Converted files are automatically saved to the `output/` folder as PNG files
+4. Drag and drop image files into the application window, or click to select files
+
+5. Converted files are automatically saved to the `output/` folder as PNG files. The first headshot run compiles the face detector and loads the background-removal model (~30s).
 
 ### CLI Mode
 
@@ -101,6 +107,39 @@ Options:
 - `--help`: Show help message
 
 3. Converted files will be saved to the `output/` folder as PNG files
+
+## Headshot Mode (macOS only)
+
+A separate pipeline normalizes a batch of headshots into a uniform set: each face
+is detected, the background is removed, the image is cropped to a centered square in
+which **every face fills the same fraction of the frame**, and the result is converted
+to **black & white** with a **transparent background** (RGBA PNG).
+
+```bash
+npm run headshots
+```
+
+1. Place headshots in the `input/` folder (`.jpg`, `.jpeg`, `.png`, `.webp`, `.heic`, `.tiff`)
+2. Run `npm run headshots`
+3. Normalized PNGs are written to `output/`. Images with no detectable face are skipped; when an image has multiple faces, the largest is used.
+
+Options:
+- `--size <px>`: Output width/height in pixels (square). Default: `800`
+- `--face-ratio <0-1>`: Fraction of the frame the face fills. Higher = tighter crop. Default: `0.6`
+- `--help`: Show help
+
+```bash
+npm run headshots -- --size 1000 --face-ratio 0.55
+```
+
+### How it works
+1. **Face detection** uses the native macOS **Vision** framework via `detect-faces.swift`. On first run the helper is compiled with `swiftc` (~30s, one-time) and cached in `temp/`; subsequent runs reuse the binary and detect every image in one fast batch.
+2. **Background removal** uses [`@imgly/background-removal-node`](https://www.npmjs.com/package/@imgly/background-removal-node) — a local ONNX model, no network or API key.
+3. **Crop, scale, grayscale** are done with Sharp: the square crop is centered on the face and sized so the face box equals `--face-ratio` of the frame, padding past image edges with transparency.
+
+### Requirements
+- **macOS** — face detection relies on the Vision framework. This mode does not run on Windows or Linux.
+- **Xcode Command Line Tools** for `swiftc` (`xcode-select --install`).
 
 ## How It Works
 

@@ -9,11 +9,16 @@
 <body>
   <div class="container">
     <header>
-      <h1>White Logo Converter</h1>
-      <p>Convert logo colors to white while preserving transparency</p>
+      <h1 id="appTitle">White Logo Converter</h1>
+      <p id="appSubtitle">Convert logo colors to white while preserving transparency</p>
     </header>
 
-    <div class="settings-panel">
+    <div class="mode-toggle">
+      <button type="button" class="mode-button active" data-mode="logo">Logo</button>
+      <button type="button" class="mode-button" data-mode="headshot">Headshot</button>
+    </div>
+
+    <div id="logoSettings" class="settings-panel">
       <h3>Settings</h3>
       <div class="setting-group">
         <div class="setting-header">
@@ -48,6 +53,27 @@
       </div>
     </div>
 
+    <div id="headshotSettings" class="settings-panel" style="display: none;">
+      <h3>Settings</h3>
+      <div class="setting-group">
+        <div class="setting-header">
+          <label for="sizeSlider">Output Size</label>
+          <span id="sizeValue" class="value-display">800px</span>
+        </div>
+        <input type="range" id="sizeSlider" min="200" max="1600" value="800" step="50">
+        <p class="setting-description">Width &amp; height of the square output (px)</p>
+      </div>
+      <div class="setting-group">
+        <div class="setting-header">
+          <label for="faceRatioSlider">Face Size</label>
+          <span id="faceRatioValue" class="value-display">60%</span>
+        </div>
+        <input type="range" id="faceRatioSlider" min="35" max="85" value="60" step="1">
+        <p class="setting-description">How much of the frame the face fills (higher = tighter crop)</p>
+      </div>
+      <p class="setting-description">Each headshot is made black &amp; white with the background removed, then cropped to a square so every face is the same size. macOS only.</p>
+    </div>
+
     <div id="dropZone" class="drop-zone">
       <div class="drop-zone-content">
         <svg class="drop-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -55,8 +81,8 @@
           <polyline points="17 8 12 3 7 8"></polyline>
           <line x1="12" y1="3" x2="12" y2="15"></line>
         </svg>
-        <h2>Drop image files here</h2>
-        <p>or click to select files (PNG, JPG, WebP, AVIF)</p>
+        <h2 id="dropTitle">Drop image files here</h2>
+        <p id="dropHint">or click to select files (PNG, JPG, WebP, AVIF)</p>
         <input
           type="file"
           id="fileInput"
